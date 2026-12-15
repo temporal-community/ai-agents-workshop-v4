@@ -51,8 +51,8 @@ export OPENAI_MODEL="${OPENAI_MODEL:-openai/gpt-6-luna}"
 WORKSHOP_DIR=/root/workshop/decouple-agents
 
 mint_litellm_token() {
-    if [ -z "${TEMPORAL_LITELLM_BROKER_SECRET:-}" ]; then
-        echo "ERROR: TEMPORAL_LITELLM_BROKER_SECRET is not set. Configure the Instruqt secret before starting the track." >&2
+    if [ -z "${OPENROUTER_API_KEY:-}" ] && [ -z "${TEMPORAL_LITELLM_BROKER_SECRET:-}" ]; then
+        echo "ERROR: OPENROUTER_API_KEY is not set. Configure the Instruqt secret before starting the track." >&2
         exit 1
     fi
 
@@ -71,8 +71,9 @@ mint_litellm_token() {
     SECRET_BROKER_VERSION="${SECRET_BROKER_VERSION}" \
         sh "${installer}"
 
-    export TEMPORAL_LITELLM_BROKER_SECRET
-    secret-broker litellm \
+    export OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-}"
+    export TEMPORAL_LITELLM_BROKER_SECRET="${TEMPORAL_LITELLM_BROKER_SECRET:-}"
+    secret-broker openrouter \
         --duration="${LITELLM_KEY_DURATION}" \
         --budget="${LITELLM_MAX_BUDGET}"
 

@@ -15,4 +15,4 @@ containers:
   - 8093   # Architecture, demo 6a
   - 8233   # Temporal UI
 secrets:
-- name: TEMPORAL_LITELLM_BROKER_SECRET
+- name: OPENROUTER_API_KEY

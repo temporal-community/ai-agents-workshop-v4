@@ -37,4 +37,4 @@ secrets:
 # sandbox. NOT an OpenAI key. It is team-scoped in Instruqt (Team Settings >
 # Secrets) and already exists, shared across Temporal's tracks. Without it
 # `track_scripts/setup-workshop` aborts and the whole lab fails to start.
-- name: TEMPORAL_LITELLM_BROKER_SECRET
+- name: OPENROUTER_API_KEY
