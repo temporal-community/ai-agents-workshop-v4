@@ -13,14 +13,15 @@ set -euo pipefail
 
 SECRET_BROKER_BASE_URL="${SECRET_BROKER_BASE_URL:-https://tmprl-dem-cld-secret-broker-429214323166-us-west-1.s3.us-west-1.amazonaws.com/secret-broker}"
 SECRET_BROKER_VERSION="${SECRET_BROKER_VERSION:-main}"
-LITELLM_KEY_DURATION="${LITELLM_KEY_DURATION:-1d}"
-LITELLM_MAX_BUDGET="${LITELLM_MAX_BUDGET:-5}"
+LITELLM_KEY_DURATION="${LITELLM_KEY_DURATION:-4h}"
+LITELLM_MAX_BUDGET="${LITELLM_MAX_BUDGET:-0.10}"
 LITELLM_ENV_FILE="/root/.litellm-env"
+OPENROUTER_ENV_FILE="/root/.openrouter-env"
 
 export INSTRUQT_BROKER_URL="${INSTRUQT_BROKER_URL:-https://litellm-broker-instruqt.tmprl-demo.cloud}"
 export INSTRUQT_BROKER_KEY_ID="${INSTRUQT_BROKER_KEY_ID:-v1}"
 export INSTRUQT_LITELLM_TRACK_ID="${INSTRUQT_LITELLM_TRACK_ID:-${INSTRUQT_TRACK_SLUG:-testing-temporal-python-ai-agents-v2}}"
-export OPENAI_MODEL="${OPENAI_MODEL:-gpt-6-luna}"
+export OPENAI_MODEL="${OPENAI_MODEL:-openai/gpt-6-luna}"
 
 LITELLM_PROXY_HOST="${LITELLM_PROXY_HOST:-litellm-instruqt.tmprl-demo.cloud}"
 
@@ -44,11 +45,11 @@ patch_runtime_proxy_config() {
     fi
 
     sed -E -i \
-        "s|^([[:space:]]*\"openai\"[[:space:]]*:[[:space:]]*)\[[^]]*\]([[:space:]]*,[[:space:]]*)$|\\1[\"api.openai.com\", \"${LITELLM_PROXY_HOST}\"]\\2|" \
+        "s|^([[:space:]]*\"openai\"[[:space:]]*:[[:space:]]*)\[[^]]*\]([[:space:]]*,[[:space:]]*)$|\\1[\"api.openai.com\", \"openrouter.ai\", \"${LITELLM_PROXY_HOST}\"]\\2|" \
         "${toggle_addon}"
 
     sed -i \
-        's|"openai":      "OpenAI  (api.openai.com)"|"openai":      "OpenAI  (LiteLLM gateway)"|' \
+        's|"openai":      "OpenAI  (api.openai.com)"|"openai":      "OpenAI  (LLM gateway)"|' \
         "${controlpanel}"
 }
 
@@ -79,8 +80,13 @@ mint_litellm_token() {
         --budget="${LITELLM_MAX_BUDGET}"
 
     # Make the minted key available to the remainder of this lifecycle script too.
-    # shellcheck disable=SC1090
-    . "${LITELLM_ENV_FILE}"
+    if [ -f "${OPENROUTER_ENV_FILE}" ]; then
+        # shellcheck disable=SC1090
+        . "${OPENROUTER_ENV_FILE}"
+    else
+        # shellcheck disable=SC1090
+        . "${LITELLM_ENV_FILE}"
+    fi
 }
 
 # 1. Stage workshop source into writable home directory.

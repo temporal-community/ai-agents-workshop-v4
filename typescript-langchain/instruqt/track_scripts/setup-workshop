@@ -18,9 +18,10 @@ set -euo pipefail
 # ── LiteLLM secret broker ─────────────────────────────────────────────────────
 SECRET_BROKER_BASE_URL="${SECRET_BROKER_BASE_URL:-https://tmprl-dem-cld-secret-broker-429214323166-us-west-1.s3.us-west-1.amazonaws.com/secret-broker}"
 SECRET_BROKER_VERSION="${SECRET_BROKER_VERSION:-main}"
-LITELLM_KEY_DURATION="${LITELLM_KEY_DURATION:-1d}"
-LITELLM_MAX_BUDGET="${LITELLM_MAX_BUDGET:-5}"
+LITELLM_KEY_DURATION="${LITELLM_KEY_DURATION:-4h}"
+LITELLM_MAX_BUDGET="${LITELLM_MAX_BUDGET:-0.10}"
 LITELLM_ENV_FILE="/root/.litellm-env"
+OPENROUTER_ENV_FILE="/root/.openrouter-env"
 
 export INSTRUQT_BROKER_URL="${INSTRUQT_BROKER_URL:-https://litellm-broker-instruqt.tmprl-demo.cloud}"
 export INSTRUQT_BROKER_KEY_ID="${INSTRUQT_BROKER_KEY_ID:-v1}"
@@ -45,7 +46,7 @@ export INSTRUQT_LITELLM_TRACK_ID="${INSTRUQT_LITELLM_TRACK_ID:-${INSTRUQT_TRACK_
 # Model every challenge asks the gateway for. The TypeScript clients read
 # OPENAI_MODEL and pass the name into the Workflow as data (Workflow code runs
 # in a deterministic sandbox and cannot read the environment).
-export OPENAI_MODEL="${OPENAI_MODEL:-gpt-6-luna}"
+export OPENAI_MODEL="${OPENAI_MODEL:-openai/gpt-6-luna}"
 
 WORKSHOP_DIR=/root/workshop/decouple-agents
 
@@ -76,9 +77,14 @@ mint_litellm_token() {
         --budget="${LITELLM_MAX_BUDGET}"
 
     # The broker writes OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL as shell
-    # exports into LITELLM_ENV_FILE. Make them available to this script too.
-    # shellcheck disable=SC1090
-    . "${LITELLM_ENV_FILE}"
+    # exports into the env file. Make them available to this script too.
+    if [ -f "${OPENROUTER_ENV_FILE}" ]; then
+        # shellcheck disable=SC1090
+        . "${OPENROUTER_ENV_FILE}"
+    else
+        # shellcheck disable=SC1090
+        . "${LITELLM_ENV_FILE}"
+    fi
 }
 
 # 1. Background services.
@@ -139,10 +145,11 @@ mint_litellm_token
 # Each tab is a fresh login shell, so exporting above is not enough. Source the
 # env file from /etc/bash.bashrc, guarded so re-running this script cannot
 # append it twice.
-if ! grep -q 'litellm-env' /etc/bash.bashrc 2>/dev/null; then
+if ! grep -q 'openrouter-env' /etc/bash.bashrc 2>/dev/null; then
     {
         echo ''
-        echo '# Per-attendee LiteLLM credentials, minted at lab start.'
+        echo '# Per-attendee LLM credentials, minted at lab start.'
+        echo '[ -f /root/.openrouter-env ] && . /root/.openrouter-env'
         echo '[ -f /root/.litellm-env ] && . /root/.litellm-env'
     } >> /etc/bash.bashrc
 fi
