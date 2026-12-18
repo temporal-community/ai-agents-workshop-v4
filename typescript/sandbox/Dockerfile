@@ -77,7 +77,8 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/b
     && uv --version
 
 # ── 4. Temporal CLI ───────────────────────────────────────────────────────────
-RUN curl -sSf https://temporal.download/cli.sh | sh \
+ARG TEMPORAL_CLI_VERSION=1.11.0
+RUN curl -sSf https://temporal.download/cli.sh | sh -s -- --version "${TEMPORAL_CLI_VERSION}" \
     && ln -sf /root/.temporalio/bin/temporal /usr/local/bin/temporal \
     && temporal --version
 

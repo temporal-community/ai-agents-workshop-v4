@@ -63,7 +63,8 @@ RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && rm -rf /var/lib/apt/lists/*
 
 # ── 5. Temporal CLI ───────────────────────────────────────────────────────────
-RUN curl -sSf https://temporal.download/cli.sh | sh \
+ARG TEMPORAL_CLI_VERSION=1.11.0
+RUN curl -sSf https://temporal.download/cli.sh | sh -s -- --version "${TEMPORAL_CLI_VERSION}" \
     && ln -sf /root/.temporalio/bin/temporal /usr/local/bin/temporal
 
 ENV PATH="${PATH}:/root/.temporalio/bin"
