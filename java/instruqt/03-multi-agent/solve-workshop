@@ -1,0 +1,31 @@
+#!/bin/bash
+# ABOUTME: Drives challenge 3 to one completed triage Workflow, non-interactively.
+# Runs the SOLUTION tree, never the attendee's exercise/.
+#
+# The client creates the c3-travel-planner Nexus endpoint itself on first run,
+# so there is nothing to register here.
+set -euxo pipefail
+
+cd /root/workshop/decouple-agents/solution
+
+pkill -f "workshop.challenge3.WorkerApp" 2>/dev/null || true
+sleep 1
+
+# Wait for a log line instead of sleeping a fixed time: the first `./run` in a
+# fresh sandbox compiles and starts a JVM, and how long that takes varies.
+wait_for() {
+    local log="$1" pattern="$2"
+    for _ in $(seq 1 120); do
+        grep -q "$pattern" "$log" 2>/dev/null && return 0
+        sleep 1
+    done
+    echo "Timed out waiting for '$pattern' in $log" >&2
+    cat "$log" >&2
+    return 1
+}
+nohup ./run c3:worker > /tmp/solve-c3-worker.log 2>&1 &
+wait_for /tmp/solve-c3-worker.log "Workers polling"
+
+timeout 240 ./run c3:client "What's the weather in Monaco, and what should I know about visiting?"
+
+pkill -f "workshop.challenge3.WorkerApp" 2>/dev/null || true

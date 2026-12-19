@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# ABOUTME: Compiles your edits and runs one challenge's Worker or client: ./run c1:worker, ./run c1:client "question".
+# Every run recompiles first, so what runs is always what is in the editor.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+case "${1:-}" in
+    c1:worker) main=io.temporal.workshop.challenge1.WorkerApp ;;
+    c1:client) main=io.temporal.workshop.challenge1.ClientApp ;;
+    c2:worker) main=io.temporal.workshop.challenge2.WorkerApp ;;
+    c2:client) main=io.temporal.workshop.challenge2.ClientApp ;;
+    c3:worker) main=io.temporal.workshop.challenge3.WorkerApp ;;
+    c3:client) main=io.temporal.workshop.challenge3.ClientApp ;;
+    c4:worker) main=io.temporal.workshop.challenge4.WorkerApp ;;
+    c4:client) main=io.temporal.workshop.challenge4.ClientApp ;;
+    *)
+        echo "usage: ./run c<1-4>:worker | c<1-4>:client [question]" >&2
+        exit 2
+        ;;
+esac
+shift
+
+# Quiet compile. A compile error names the file and line you just edited.
+mvn -q compile
+
+# The dependency classpath only changes with pom.xml, so it is cached.
+if [ ! -f target/classpath.txt ] || [ pom.xml -nt target/classpath.txt ]; then
+    mvn -q dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+fi
+
+exec java -cp "target/classes:$(cat target/classpath.txt)" "$main" "$@"

@@ -1,0 +1,15 @@
+#!/bin/bash
+# ABOUTME: Challenge 3 setup. Clears any Worker left over from another challenge
+# so this challenge's Task Queues are served by exactly one process each.
+#
+# One pkill per pattern, always. `pkill -f "a|b"` is a GNU-ism: it matches the
+# literal string "a|b" on macOS, silently killing nothing.
+set -euo pipefail
+
+pkill -f "workshop.challenge1.WorkerApp" 2>/dev/null || true
+pkill -f "workshop.challenge2.WorkerApp" 2>/dev/null || true
+pkill -f "workshop.challenge3.WorkerApp" 2>/dev/null || true
+pkill -f "workshop.challenge4.WorkerApp" 2>/dev/null || true
+pkill -f "python-travel-planner" 2>/dev/null || true
+
+echo "Challenge 3 ready."

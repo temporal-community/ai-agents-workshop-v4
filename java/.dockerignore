@@ -1,0 +1,33 @@
+# Build context for sandbox/Dockerfile is THIS directory (`java/`), which is why
+# the ignore file lives here: Docker only reads .dockerignore from the root of
+# the build context.
+#
+#   cd java && docker build --platform linux/amd64 -f sandbox/Dockerfile .
+#
+# Everything below is either rebuilt inside the image or has no business in it.
+# target/ and .venv are the ones that matter: both are build output from the
+# host, and .venv holds binaries compiled for the host's architecture, not
+# linux/amd64.
+
+**/target
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+
+# Local-only files.
+**/.env
+**/.env.*
+**/*.log
+**/.DS_Store
+**/.idea
+**/*.iml
+
+# The Track definition. It is deployed to Instruqt with the CLI and is never
+# part of the image.
+instruqt
+
+.git
+.gitignore

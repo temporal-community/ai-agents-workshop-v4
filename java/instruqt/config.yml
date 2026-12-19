@@ -1,0 +1,39 @@
+version: "3"
+containers:
+- name: workshop
+  # PIN BY DIGEST BEFORE A REAL RUN.
+  #
+  # Pin by digest, never `:latest`. A moving tag lets a sandbox boot a stale
+  # cached layer with no visible symptom - the lab comes up, the code is from
+  # last week, and nothing in any log says so.
+  #
+  # Build and re-pin (run from `java/`, which is the build context):
+  #
+  #   docker build --platform linux/amd64 \
+  #       -f sandbox/Dockerfile \
+  #       -t nadvolod/ai-agents-workshop-v4-java-sandbox:latest .
+  #   docker push nadvolod/ai-agents-workshop-v4-java-sandbox:latest
+  #   docker buildx imagetools inspect \
+  #       nadvolod/ai-agents-workshop-v4-java-sandbox:latest --format '{{.Manifest.Digest}}'
+  #
+  # `--platform linux/amd64` is not optional. An arm64 image (the default on an
+  # Apple Silicon machine) fails on Instruqt with an empty container log.
+  #
+  # Replace the tag below with the printed digest, in the `@sha256:` form.
+  image: mmerrell/ai-agents-workshop-v4-java-sandbox@sha256:c417bd14aa569aa40185334b4e9ff45310df8f20c6b3f57aae812053b03185a9  # TEST IMAGE - swap to nadvolod before merge
+  shell: /bin/bash
+  # The JVM Workers are the heaviest thing in this sandbox: challenge 4 runs a
+  # Java Worker process, a Python Worker, a client JVM and Maven together.
+  memory: 6144
+  # Every port any challenge tab points at MUST be listed here. Instruqt's tab
+  # proxy cannot reach an undeclared port, and the tab shows "Please wait"
+  # forever with nothing in any log to explain it. Two tabs, two ports.
+  ports:
+  - 8080   # Editor (code-server)
+  - 8233   # Temporal Web UI (temporal server start-dev)
+secrets:
+# HMAC signing secret the LiteLLM secret broker uses to authenticate this
+# sandbox. NOT an OpenAI key. It is team-scoped in Instruqt (Team Settings >
+# Secrets) and already exists, shared across Temporal's tracks. Without it
+# `track_scripts/setup-workshop` aborts and the whole lab fails to start.
+- name: OPENROUTER_API_KEY

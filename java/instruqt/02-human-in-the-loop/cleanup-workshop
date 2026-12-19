@@ -1,0 +1,5 @@
+#!/bin/bash
+# ABOUTME: Challenge 2 cleanup. Leaves the Temporal server and code-server up;
+# they belong to the track, not to this challenge.
+pkill -f "workshop.challenge2.WorkerApp" 2>/dev/null || true
+echo "Challenge 2 cleanup: OK"

@@ -1,0 +1,35 @@
+#!/bin/bash
+# ABOUTME: Drives challenge 4 across the language boundary, non-interactively.
+# Three processes: the Java Workers, the Python travel-planner Worker, and the
+# client (which creates the Nexus endpoint pointing at the Python queue).
+# Runs the SOLUTION tree, never the attendee's exercise/.
+set -euxo pipefail
+
+cd /root/workshop/decouple-agents/solution
+
+pkill -f "workshop.challenge4.WorkerApp" 2>/dev/null || true
+pkill -f "python-travel-planner" 2>/dev/null || true
+sleep 1
+
+# Wait for a log line instead of sleeping a fixed time: the first `./run` in a
+# fresh sandbox compiles and starts a JVM, and how long that takes varies.
+wait_for() {
+    local log="$1" pattern="$2"
+    for _ in $(seq 1 120); do
+        grep -q "$pattern" "$log" 2>/dev/null && return 0
+        sleep 1
+    done
+    echo "Timed out waiting for '$pattern' in $log" >&2
+    cat "$log" >&2
+    return 1
+}
+nohup ./run c4:worker > /tmp/solve-c4-java-worker.log 2>&1 &
+(cd python-travel-planner && nohup uv run python worker.py > /tmp/solve-c4-py-worker.log 2>&1 &)
+
+wait_for /tmp/solve-c4-java-worker.log "Workers polling"
+wait_for /tmp/solve-c4-py-worker.log "Worker polling"
+
+timeout 300 ./run c4:client "What should I know about visiting Monaco, and what is the weather there?"
+
+pkill -f "workshop.challenge4.WorkerApp" 2>/dev/null || true
+pkill -f "python-travel-planner" 2>/dev/null || true

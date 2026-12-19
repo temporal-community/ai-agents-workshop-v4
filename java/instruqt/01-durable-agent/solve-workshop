@@ -1,0 +1,31 @@
+#!/bin/bash
+# ABOUTME: Drives challenge 1 to one completed Workflow, non-interactively.
+#
+# Runs the SOLUTION tree, never the attendee's exercise/ tree - so `instruqt
+# track test` can prove the whole track end to end without destroying anyone's
+# work in a live lab.
+set -euxo pipefail
+
+cd /root/workshop/decouple-agents/solution
+
+pkill -f "workshop.challenge1.WorkerApp" 2>/dev/null || true
+sleep 1
+
+# Wait for a log line instead of sleeping a fixed time: the first `./run` in a
+# fresh sandbox compiles and starts a JVM, and how long that takes varies.
+wait_for() {
+    local log="$1" pattern="$2"
+    for _ in $(seq 1 120); do
+        grep -q "$pattern" "$log" 2>/dev/null && return 0
+        sleep 1
+    done
+    echo "Timed out waiting for '$pattern' in $log" >&2
+    cat "$log" >&2
+    return 1
+}
+nohup ./run c1:worker > /tmp/solve-c1-worker.log 2>&1 &
+wait_for /tmp/solve-c1-worker.log "Worker polling"
+
+timeout 180 ./run c1:client "What is the weather in Barcelona?"
+
+pkill -f "workshop.challenge1.WorkerApp" 2>/dev/null || true
